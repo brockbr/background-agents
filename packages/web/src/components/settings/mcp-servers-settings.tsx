@@ -43,6 +43,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useCurrentUserAuthorization } from "@/hooks/use-current-user-authorization";
+import { APP_NAME } from "@/lib/site-config";
 
 type ScopeMode = "global" | "selected";
 /** Credential names saved for an existing server, snapshotted when its editor opens. */
@@ -472,7 +473,7 @@ function McpServerForm({
               disabled={form.authMode === "user_oauth"}
               onCheckedChange={(checked) => setForm({ ...form, managedRouting: checked === true })}
             />
-            Route through Open Inspect
+            Route through {APP_NAME}
           </Label>
           {form.authMode === "user_oauth" && (
             <>
