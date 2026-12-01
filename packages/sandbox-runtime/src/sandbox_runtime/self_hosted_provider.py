@@ -23,6 +23,7 @@ MODEL_ENV = "SELF_HOSTED_MODEL"
 API_KEY_ENV = "SELF_HOSTED_API_KEY"
 CONTEXT_LIMIT_ENV = "SELF_HOSTED_CONTEXT_LIMIT"
 OUTPUT_LIMIT_ENV = "SELF_HOSTED_OUTPUT_LIMIT"
+SUPPORTS_IMAGES_ENV = "SELF_HOSTED_SUPPORTS_IMAGES"
 
 DEFAULT_CONTEXT_LIMIT = 131_072
 DEFAULT_OUTPUT_LIMIT = 32_768
@@ -55,6 +56,20 @@ def _limit(env: Mapping[str, str], name: str, default: int, warnings: list[str])
     return value
 
 
+_TRUE = frozenset({"1", "true", "yes", "on"})
+_FALSE = frozenset({"0", "false", "no", "off"})
+
+
+def _flag(env: Mapping[str, str], name: str, warnings: list[str]) -> bool:
+    raw = env.get(name, "").strip()
+    if not raw or raw.lower() in _FALSE:
+        return False
+    if raw.lower() in _TRUE:
+        return True
+    warnings.append(f"{name}={raw!r} is not true/false; treating it as false")
+    return False
+
+
 def served_model(env: Mapping[str, str]) -> str | None:
     """The model name the server expects; what ``self-hosted/default`` stands for."""
     return env.get(MODEL_ENV, "").strip() or None
@@ -85,19 +100,25 @@ def build_self_hosted_provider(env: Mapping[str, str]) -> SelfHostedProvider:
     if env.get(API_KEY_ENV, "").strip():
         options["apiKey"] = "{env:" + API_KEY_ENV + "}"
 
+    model_entry: dict[str, Any] = {
+        "name": model,
+        "tool_call": True,
+        "limit": {
+            "context": _limit(env, CONTEXT_LIMIT_ENV, DEFAULT_CONTEXT_LIMIT, warnings),
+            "output": _limit(env, OUTPUT_LIMIT_ENV, DEFAULT_OUTPUT_LIMIT, warnings),
+        },
+    }
+    # OpenCode treats a model without declared modalities as text-only and replaces image
+    # parts with an "unsupported" note before the request leaves the sandbox. Opt-in, since
+    # a text-only server would reject image content.
+    if _flag(env, SUPPORTS_IMAGES_ENV, warnings):
+        model_entry["attachment"] = True
+        model_entry["modalities"] = {"input": ["text", "image"], "output": ["text"]}
+
     entry = {
         "npm": "@ai-sdk/openai-compatible",
         "name": "Self-hosted",
         "options": options,
-        "models": {
-            model: {
-                "name": model,
-                "tool_call": True,
-                "limit": {
-                    "context": _limit(env, CONTEXT_LIMIT_ENV, DEFAULT_CONTEXT_LIMIT, warnings),
-                    "output": _limit(env, OUTPUT_LIMIT_ENV, DEFAULT_OUTPUT_LIMIT, warnings),
-                },
-            }
-        },
+        "models": {model: model_entry},
     }
     return SelfHostedProvider(model=model, entry=entry, warnings=warnings)
