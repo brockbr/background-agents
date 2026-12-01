@@ -227,6 +227,9 @@ Secrets:
 - `SELF_HOSTED_CONTEXT_LIMIT` (optional): context window in tokens, used by OpenCode to decide when
   to compact. Default 131072.
 - `SELF_HOSTED_OUTPUT_LIMIT` (optional): maximum output tokens per response. Default 32768.
+- `SELF_HOSTED_SUPPORTS_IMAGES` (optional): `true` if the model accepts image input. Without it the
+  model is treated as text-only and attached images are not sent. With vLLM, the server must also have
+  its vision encoder enabled (no `--language-model-only`; `--limit-mm-per-prompt` allows images).
 
 Set them as global secrets for the deployment, or as repository secrets to point one repository at a
 different model. The sandbox must be able to reach the URL: a server on a private network needs a

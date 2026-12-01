@@ -222,7 +222,7 @@ Runs on OpenCode only. Opt-in group. Credential: `DEEPSEEK_API_KEY` as a global 
 
 ### Self-hosted
 
-Runs on OpenCode only. Opt-in group. One OpenAI-compatible endpoint you run yourself, configured with secrets: `SELF_HOSTED_BASE_URL` and `SELF_HOSTED_MODEL` (required), `SELF_HOSTED_API_KEY`, `SELF_HOSTED_CONTEXT_LIMIT` and `SELF_HOSTED_OUTPUT_LIMIT` (optional). A repository secret overrides the global one, so one repository can use a different model. `SELF_HOSTED_BASE_URL` includes the API prefix (for example `http://10.0.0.50:8000/v1`), `SELF_HOSTED_MODEL` is the name the server expects in requests, and the server must support tool calls. Secrets are set as described in [Secrets](/configure/secrets).
+Runs on OpenCode only. Opt-in group. One OpenAI-compatible endpoint you run yourself, configured with secrets: `SELF_HOSTED_BASE_URL` and `SELF_HOSTED_MODEL` (required), `SELF_HOSTED_API_KEY`, `SELF_HOSTED_CONTEXT_LIMIT`, `SELF_HOSTED_OUTPUT_LIMIT` and `SELF_HOSTED_SUPPORTS_IMAGES` (optional; set it to `true` if the model accepts images, otherwise attached images are not sent). A repository secret overrides the global one, so one repository can use a different model. `SELF_HOSTED_BASE_URL` includes the API prefix (for example `http://10.0.0.50:8000/v1`), `SELF_HOSTED_MODEL` is the name the server expects in requests, and the server must support tool calls. Secrets are set as described in [Secrets](/configure/secrets).
 
 | Model ID              | Display name      | Reasoning efforts | Default effort |
 | --------------------- | ----------------- | ----------------- | -------------- |

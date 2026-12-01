@@ -91,6 +91,39 @@ class TestBuildSelfHostedProvider:
         assert limit == {"context": DEFAULT_CONTEXT_LIMIT, "output": DEFAULT_OUTPUT_LIMIT}
         assert any("SELF_HOSTED_CONTEXT_LIMIT" in warning for warning in result.warnings)
 
+    def test_text_only_by_default(self):
+        result = build_self_hosted_provider(SPARK)
+
+        assert result.entry is not None
+        model = result.entry["models"]["qwen3.6-35b-a3b"]
+        assert "modalities" not in model
+        assert "attachment" not in model
+
+    @pytest.mark.parametrize("raw", ["true", "TRUE", "1", "yes", " on "])
+    def test_supports_images_declares_image_input(self, raw):
+        result = build_self_hosted_provider({**SPARK, "SELF_HOSTED_SUPPORTS_IMAGES": raw})
+
+        assert result.warnings == []
+        assert result.entry is not None
+        model = result.entry["models"]["qwen3.6-35b-a3b"]
+        assert model["attachment"] is True
+        assert model["modalities"] == {"input": ["text", "image"], "output": ["text"]}
+
+    @pytest.mark.parametrize("raw", ["false", "0", "no", "off", ""])
+    def test_supports_images_false_values_stay_text_only(self, raw):
+        result = build_self_hosted_provider({**SPARK, "SELF_HOSTED_SUPPORTS_IMAGES": raw})
+
+        assert result.warnings == []
+        assert result.entry is not None
+        assert "modalities" not in result.entry["models"]["qwen3.6-35b-a3b"]
+
+    def test_supports_images_invalid_value_warns_and_stays_text_only(self):
+        result = build_self_hosted_provider({**SPARK, "SELF_HOSTED_SUPPORTS_IMAGES": "maybe"})
+
+        assert result.entry is not None
+        assert "modalities" not in result.entry["models"]["qwen3.6-35b-a3b"]
+        assert any("SELF_HOSTED_SUPPORTS_IMAGES" in warning for warning in result.warnings)
+
     def test_warns_on_url_without_scheme(self):
         result = build_self_hosted_provider({**SPARK, "SELF_HOSTED_BASE_URL": "10.0.0.50:8000/v1"})
 
