@@ -21,6 +21,9 @@ import re
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final
 
+from .self_hosted_provider import SELF_HOSTED_PROVIDER_ID
+from .self_hosted_provider import opencode_model_id as self_hosted_model_id
+
 if TYPE_CHECKING:
     from collections.abc import MutableMapping
 
@@ -170,7 +173,12 @@ def regional_model_id(model_id: str, region: str | None) -> str:
 
 
 def opencode_model_id(provider_id: str, model_id: str) -> str:
-    """``model_id`` for OpenCode, mapped to the session's region for Bedrock."""
+    """``model_id`` for OpenCode, mapped to the session's region for Bedrock.
+
+    ``self-hosted/default`` becomes the model name the self-hosted endpoint serves.
+    """
+    if provider_id == SELF_HOSTED_PROVIDER_ID:
+        return self_hosted_model_id(model_id, os.environ)
     if provider_id != BEDROCK_PROVIDER_ID:
         return model_id
     if _settings is not None:

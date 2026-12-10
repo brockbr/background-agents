@@ -649,6 +649,19 @@ export const MODEL_CATALOG = [
     ],
   },
   {
+    category: "Self-hosted",
+    enabledByDefault: false,
+    models: [
+      // A placeholder: the Self-hosted provider's connection names the endpoint and the model
+      // it serves (SELF_HOSTED_*), and the runtime maps this id to that model.
+      {
+        id: "self-hosted/default",
+        name: "Self-hosted model",
+        description: "OpenAI-compatible endpoint",
+      },
+    ],
+  },
+  {
     category: "Google Vertex AI",
     enabledByDefault: false,
     models: [

@@ -6,6 +6,7 @@
     "agent-harnesses",
     "provider-accounts",
     "google-vertex",
-    "amazon-bedrock"
+    "amazon-bedrock",
+    "self-hosted"
   ]
 }

@@ -20,6 +20,7 @@ export type ModelProviderId =
   | "kimi-code-plan-global"
   | "amazon-bedrock"
   | "google-vertex"
+  | "self-hosted"
   | "noop";
 
 export type CredentialField = {
@@ -307,6 +308,69 @@ export const MODEL_PROVIDERS = [
       ],
     },
     modelIdPrefixes: ["amazon-bedrock"],
+  },
+  {
+    id: "self-hosted",
+    displayName: "Self-hosted (OpenAI-compatible)",
+    // One endpoint the deployment runs itself (vLLM, llama.cpp, Ollama, LM Studio...). The
+    // fields reach the sandbox as SELF_HOSTED_* and the runtime builds an OpenAI-compatible
+    // OpenCode provider from them. Not validated on save: the URL is usually private, and
+    // probing an arbitrary URL from the control plane would be a server-side request.
+    apiKey: {
+      credentialName: "endpoint",
+      fields: [
+        {
+          name: "baseUrl",
+          label: "Base URL",
+          type: "text",
+          envVar: "SELF_HOSTED_BASE_URL",
+          placeholder: "http://vllm.internal:8000/v1",
+          help: "The OpenAI-compatible API root, including the version prefix. Sandboxes must be able to reach it.",
+        },
+        {
+          name: "model",
+          label: "Model name",
+          type: "text",
+          envVar: "SELF_HOSTED_MODEL",
+          placeholder: "qwen3.6-35b-a3b",
+          help: "The model name the server expects in requests. It must support tool calls.",
+        },
+        {
+          name: "apiKey",
+          label: "API key",
+          type: "secret",
+          optional: true,
+          envVar: "SELF_HOSTED_API_KEY",
+        },
+        {
+          name: "contextLimit",
+          label: "Context window (tokens)",
+          type: "text",
+          optional: true,
+          envVar: "SELF_HOSTED_CONTEXT_LIMIT",
+          placeholder: "131072",
+        },
+        {
+          name: "outputLimit",
+          label: "Max output tokens",
+          type: "text",
+          optional: true,
+          envVar: "SELF_HOSTED_OUTPUT_LIMIT",
+          placeholder: "32768",
+        },
+        {
+          name: "supportsImages",
+          label: "Accepts images",
+          type: "select",
+          options: ["false", "true"],
+          default: "false",
+          optional: true,
+          envVar: "SELF_HOSTED_SUPPORTS_IMAGES",
+          help: "Set to true only if the server accepts image input; otherwise attached images are not sent.",
+        },
+      ],
+    },
+    modelIdPrefixes: ["self-hosted"],
   },
   {
     id: "noop",

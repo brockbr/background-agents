@@ -53,6 +53,25 @@ def isolate_bedrock_state():
 
 
 @pytest.fixture(autouse=True)
+def isolate_self_hosted_state(monkeypatch):
+    """The self-hosted API key lives in module state after boot; start each test without it."""
+    from sandbox_runtime import self_hosted_provider
+
+    for name in (
+        "SELF_HOSTED_BASE_URL",
+        "SELF_HOSTED_MODEL",
+        "SELF_HOSTED_API_KEY",
+        "SELF_HOSTED_CONTEXT_LIMIT",
+        "SELF_HOSTED_OUTPUT_LIMIT",
+        "SELF_HOSTED_SUPPORTS_IMAGES",
+    ):
+        monkeypatch.delenv(name, raising=False)
+    self_hosted_provider.reset_for_tests()
+    yield
+    self_hosted_provider.reset_for_tests()
+
+
+@pytest.fixture(autouse=True)
 def isolate_runtime_file_paths(tmp_path, monkeypatch):
     """Redirect the runtime's fixed file paths to per-test locations.
 

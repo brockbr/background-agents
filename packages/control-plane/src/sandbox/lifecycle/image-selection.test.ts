@@ -106,6 +106,25 @@ describe("amazon-bedrock floor", () => {
   });
 });
 
+describe("self-hosted floor", () => {
+  it("misses a generation-83 image for a self-hosted session only", async () => {
+    const image = await readyImage({ runtime_version: "v83-amazon-bedrock" });
+    expect(
+      await evaluateImageBuildForSpawn(image, SESSION_REPOSITORIES, "opencode", "self-hosted")
+    ).toEqual({ outcome: "miss", reason: "runtime_below_floor", imageBuildId: "imgb-1" });
+    expect(
+      await evaluateImageBuildForSpawn(image, SESSION_REPOSITORIES, "opencode", "amazon-bedrock")
+    ).toMatchObject({ outcome: "selected" });
+  });
+
+  it("accepts a generation-84 image", async () => {
+    const image = await readyImage({ runtime_version: "v84-self-hosted" });
+    expect(
+      await evaluateImageBuildForSpawn(image, SESSION_REPOSITORIES, "opencode", "self-hosted")
+    ).toMatchObject({ outcome: "selected" });
+  });
+});
+
 describe("floor from injected provider credentials", () => {
   const bedrockEnv = { AWS_BEARER_TOKEN_BEDROCK: "token" };
   const vertexEnv = { GOOGLE_VERTEX_CREDENTIALS_JSON: "{}" };
@@ -113,6 +132,7 @@ describe("floor from injected provider credentials", () => {
   it("derives providers from the catalog env names", () => {
     expect(floorProvidersInEnv(bedrockEnv)).toEqual(["amazon-bedrock"]);
     expect(floorProvidersInEnv(vertexEnv)).toEqual(["google-vertex"]);
+    expect(floorProvidersInEnv({ SELF_HOSTED_BASE_URL: "http://h/v1" })).toEqual(["self-hosted"]);
     expect(floorProvidersInEnv({ GOOGLE_VERTEX_PROJECT: "p" })).toEqual(["google-vertex"]);
     expect(floorProvidersInEnv({ ANTHROPIC_API_KEY: "k" })).toEqual([]);
     expect(floorProvidersInEnv(undefined)).toEqual([]);

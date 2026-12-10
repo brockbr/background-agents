@@ -2,6 +2,15 @@
 
 New features, integrations, and notable improvements to Open-Inspect — newest first.
 
+## December 10, 2026
+
+**Self-hosted model provider.** Connect one OpenAI-compatible endpoint you run yourself, such as
+vLLM, and run it on OpenCode as the Self-hosted model, with optional image input.
+
+**Upgrade note (Self-hosted).** The `SELF_HOSTED_*` names are now reserved, and scoped secrets with
+these names stop applying; run the secret migration in Settings > Migrations to move them into a
+provider key.
+
 ## December 9, 2026
 
 **GitHub mentions on PRs from workspace-owned sessions.** When the workspace requires a team for new

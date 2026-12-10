@@ -37,6 +37,7 @@ Settings › Models lists every model in the catalog, grouped by provider, under
 | Kimi Coding Plan | No                 |
 | Z.AI Coding Plan | No                 |
 | DeepSeek         | No                 |
+| Self-hosted      | No                 |
 
 The deployment default model is Claude Sonnet 5.5 (`anthropic/claude-sonnet-5-5`). It is used when nothing else (a session, an integration setting, or an automation) picks a model.
 
@@ -229,6 +230,14 @@ Runs on OpenCode only. Opt-in group. Credential: a DeepSeek API key connected un
 | -------------------------- | ------------------- | ----------------- | -------------- |
 | `deepseek/deepseek-flash`  | DeepSeek V4.1 Flash | Not supported     | N/A            |
 | `deepseek/deepseek-v4-pro` | DeepSeek V4 Pro     | Not supported     | N/A            |
+
+### Self-hosted
+
+Runs on OpenCode only. Opt-in group. One OpenAI-compatible endpoint you run yourself, connected under Settings › Model Providers. The model stands for whatever the endpoint serves. See [Self-hosted models](/models/self-hosted) for setup.
+
+| Model ID              | Display name      | Reasoning efforts | Default effort |
+| --------------------- | ----------------- | ----------------- | -------------- |
+| `self-hosted/default` | Self-hosted model | Not supported     | N/A            |
 
 ### Google Vertex AI
 

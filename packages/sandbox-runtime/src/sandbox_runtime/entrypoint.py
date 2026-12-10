@@ -37,6 +37,7 @@ from .repository_boot import RepositoryBoot
 from .repository_hooks import RepositoryHooks
 from .repository_sync import RepositorySynchronizer
 from .runtime_config import RuntimeConfig
+from .self_hosted_provider import consume_environment as consume_self_hosted_environment
 from .supervisor import SandboxSupervisor
 from .tunnel_environment import TunnelEnvironment
 from .vertex_provider import prepare_credentials
@@ -155,6 +156,8 @@ def build_supervisor(shutdown_event: asyncio.Event) -> SandboxSupervisor:
     prepare_credentials(os.environ, resolve_opencode_global_config_dir(), log=log)
     # Same for the Bedrock key: OpenCode gets it through its config only.
     consume_bedrock_environment(os.environ, log)
+    # And the self-hosted endpoint's API key.
+    consume_self_hosted_environment(os.environ)
     warnings = BootEventLog(log)
     repository_boot = RepositoryBoot(
         config.repository_config(),

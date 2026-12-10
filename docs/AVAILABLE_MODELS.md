@@ -218,6 +218,17 @@ DeepSeek models require `DEEPSEEK_API_KEY` as a global or repository secret.
 | `deepseek/deepseek-flash`  | DeepSeek V4.1 Flash | Fast model   | Not supported     | N/A            |
 | `deepseek/deepseek-v4-pro` | DeepSeek V4 Pro     | Most capable | Not supported     | N/A            |
 
+## Self-hosted
+
+Runs on OpenCode only. Opt-in group. Credential: one OpenAI-compatible endpoint you run yourself
+(base URL and model name, with an optional API key, context and output limits, and whether it
+accepts images), connected under Settings > Model Providers. The model stands for whatever the
+endpoint serves. Setup guide: <https://docs.backgroundagents.dev/models/self-hosted>.
+
+| Model ID              | Display name      | Description                | Reasoning efforts | Default effort |
+| --------------------- | ----------------- | -------------------------- | ----------------- | -------------- |
+| `self-hosted/default` | Self-hosted model | OpenAI-compatible endpoint | Not supported     | N/A            |
+
 ## Google Vertex AI
 
 Runs on OpenCode only. Opt-in group. Credential: a Google Vertex AI service account, or keyless

@@ -80,3 +80,38 @@ describe("credentialFieldsToEnv: Amazon Bedrock", () => {
     });
   });
 });
+
+describe("credentialFieldsToEnv: self-hosted", () => {
+  const selfHosted = getModelProvider("self-hosted")!;
+
+  it("injects every field as SELF_HOSTED_* and defaults images to text-only", () => {
+    expect(
+      credentialFieldsToEnv(selfHosted.apiKey!.fields, {
+        baseUrl: "http://vllm.internal:8000/v1",
+        model: "qwen3.6-35b-a3b",
+        apiKey: "sk-local",
+        contextLimit: "262144",
+      })
+    ).toEqual({
+      SELF_HOSTED_BASE_URL: "http://vllm.internal:8000/v1",
+      SELF_HOSTED_MODEL: "qwen3.6-35b-a3b",
+      SELF_HOSTED_API_KEY: "sk-local",
+      SELF_HOSTED_CONTEXT_LIMIT: "262144",
+      SELF_HOSTED_SUPPORTS_IMAGES: "false",
+    });
+  });
+
+  it("passes images through when turned on and omits an unset key", () => {
+    expect(
+      credentialFieldsToEnv(selfHosted.apiKey!.fields, {
+        baseUrl: "http://h/v1",
+        model: "m",
+        supportsImages: "true",
+      })
+    ).toEqual({
+      SELF_HOSTED_BASE_URL: "http://h/v1",
+      SELF_HOSTED_MODEL: "m",
+      SELF_HOSTED_SUPPORTS_IMAGES: "true",
+    });
+  });
+});
