@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import type { McpServerMetadata } from "@open-inspect/shared/types/integrations";
 import type * as McpServersModule from "@/hooks/use-mcp-servers";
 import { McpServersSettings } from "./mcp-servers-settings";
+import { APP_NAME } from "@/lib/site-config";
 
 expect.extend(matchers);
 
@@ -568,8 +569,8 @@ describe("McpServersSettings", () => {
     await user.click(screen.getByRole("combobox", { name: "Authentication" }));
     await user.click(screen.getByRole("option", { name: /Each user/ }));
     expect(screen.queryByPlaceholderText("Header-Name")).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Route through Open Inspect" })).toBeChecked();
-    expect(screen.getByRole("checkbox", { name: "Route through Open Inspect" })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: `Route through ${APP_NAME}` })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: `Route through ${APP_NAME}` })).toBeDisabled();
     await user.click(screen.getByRole("button", { name: "Save Changes" }));
     expect(mocks.updateMcpServer).toHaveBeenCalledWith(
       "server-a",

@@ -11,6 +11,7 @@ import {
 } from "@/lib/github-autofix-feedback";
 import { cn } from "@/lib/utils";
 import { getSafeExternalUrl } from "@/lib/urls";
+import { APP_NAME } from "@/lib/site-config";
 
 type ReviewFeedback = Extract<GitHubAutofixFeedback, { kind: "review" }>;
 type ReviewComment = ReviewFeedback["comments"][number];
@@ -301,7 +302,7 @@ function DiffHunk({
       ))}
       {truncated && (
         <div className="border-t border-border-muted px-3 py-1 text-muted-foreground">
-          Diff context truncated by Open Inspect
+          Diff context truncated by {APP_NAME}
         </div>
       )}
     </div>
