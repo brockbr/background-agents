@@ -109,6 +109,7 @@ const GO_MODELS = [
 ] as const;
 
 const DEEPSEEK_MODELS = ["deepseek/deepseek-flash", "deepseek/deepseek-v4-pro"] as const;
+const SELF_HOSTED_MODELS = ["self-hosted/default"] as const;
 const KIMI_CODE_PLAN_MODELS = [
   "kimi-code-plan-global/k3.1-pro",
   "kimi-code-plan-global/k3.1-pro-highspeed",
@@ -265,6 +266,7 @@ describe("model utilities", () => {
       ...KIMI_CODE_PLAN_MODELS,
       ...ZAI_CODING_PLAN_MODELS,
       ...DEEPSEEK_MODELS,
+      ...SELF_HOSTED_MODELS,
     ]) {
       expect(isValidModel(model)).toBe(true);
     }
@@ -721,6 +723,9 @@ describe("model utilities", () => {
     expect(
       MODEL_OPTIONS.find((group) => group.category === "DeepSeek")?.models.map((m) => m.id)
     ).toEqual(DEEPSEEK_MODELS);
+    expect(
+      MODEL_OPTIONS.find((group) => group.category === "Self-hosted")?.models.map((m) => m.id)
+    ).toEqual(SELF_HOSTED_MODELS);
 
     expect(DEFAULT_ENABLED_MODELS).toEqual([...ANTHROPIC_MODELS, ...OPENAI_MODELS]);
     for (const optInModel of [
@@ -730,6 +735,7 @@ describe("model utilities", () => {
       ...KIMI_CODE_PLAN_MODELS,
       ...ZAI_CODING_PLAN_MODELS,
       ...DEEPSEEK_MODELS,
+      ...SELF_HOSTED_MODELS,
     ]) {
       expect(DEFAULT_ENABLED_MODELS).not.toContain(optInModel);
     }

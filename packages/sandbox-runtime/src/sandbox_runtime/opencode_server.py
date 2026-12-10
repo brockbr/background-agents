@@ -30,6 +30,11 @@ from .noop_llm_server import NOOP_LLM_HOST, NOOP_MODEL_IDS, NOOP_REASONING_MODEL
 from .opencode_auth import OPENCODE_PASSWORD_ENV_VAR, OPENCODE_USERNAME, ensure_server_password
 from .process_output import iter_process_lines
 from .sandbox_bin import install_bin_scripts
+from .self_hosted_provider import (
+    SELF_HOSTED_PROVIDER_ID,
+    self_hosted_provider_config,
+    self_hosted_settings,
+)
 from .vertex_provider import (
     VERTEX_PROVIDER_ID,
     vertex_provider_config,
@@ -402,6 +407,9 @@ class OpenCodeServer:
             )
             if self.provider == BEDROCK_PROVIDER_ID:
                 config["small_model"] = SMALL_MODEL
+        self_hosted = self_hosted_settings(os.environ).settings
+        if self_hosted:
+            config["provider"][SELF_HOSTED_PROVIDER_ID] = self_hosted_provider_config(self_hosted)
         memory_file = memory_path(resolve_opencode_global_config_dir())
         if memory_file.is_file() and memory_file.stat().st_size:
             config["instructions"] = [str(memory_file)]
@@ -513,6 +521,11 @@ class OpenCodeServer:
 
         if self.provider == NOOP_PROVIDER_ID:
             await self._start_noop_llm()
+        if self.provider == SELF_HOSTED_PROVIDER_ID:
+            # Missing settings leave the placeholder model in the config: OpenCode then
+            # fails the first prompt with an unknown model instead of hanging.
+            for message in self_hosted_settings(os.environ).warnings:
+                self.record_boot_warning(scope="model", message=message)
 
         env = {
             **os.environ,

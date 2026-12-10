@@ -187,3 +187,40 @@ describe("amazon-bedrock migration", () => {
     expect(plan.skipped).toEqual([{ provider: "amazon-bedrock", reason: "incomplete" }]);
   });
 });
+
+describe("self-hosted migration", () => {
+  it("migrates the endpoint secrets into one provider key", () => {
+    const plan = planProviderSecretMigration([
+      g("SELF_HOSTED_BASE_URL", "http://vllm.internal:8000/v1"),
+      g("SELF_HOSTED_MODEL", "qwen3.6-35b-a3b"),
+      g("SELF_HOSTED_API_KEY", "sk-local"),
+      g("SELF_HOSTED_CONTEXT_LIMIT", "262144"),
+      g("SELF_HOSTED_SUPPORTS_IMAGES", "true"),
+    ]);
+    expect(plan.skipped).toEqual([]);
+    expect(plan.migrate).toHaveLength(1);
+    expect(plan.migrate[0].provider).toBe("self-hosted");
+    expect(plan.migrate[0].fields).toEqual({
+      baseUrl: "http://vllm.internal:8000/v1",
+      model: "qwen3.6-35b-a3b",
+      apiKey: "sk-local",
+      contextLimit: "262144",
+      supportsImages: "true",
+    });
+  });
+
+  it("migrates an endpoint without an API key, which is optional", () => {
+    const plan = planProviderSecretMigration([
+      g("SELF_HOSTED_BASE_URL", "http://h/v1"),
+      g("SELF_HOSTED_MODEL", "m"),
+    ]);
+    expect(plan.skipped).toEqual([]);
+    expect(plan.migrate[0]?.fields).toEqual({ baseUrl: "http://h/v1", model: "m" });
+  });
+
+  it("is incomplete without the model name", () => {
+    const plan = planProviderSecretMigration([g("SELF_HOSTED_BASE_URL", "http://h/v1")]);
+    expect(plan.migrate).toEqual([]);
+    expect(plan.skipped).toEqual([{ provider: "self-hosted", reason: "incomplete" }]);
+  });
+});

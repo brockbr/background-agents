@@ -358,7 +358,8 @@ class OpenCodePromptStream:
         if not model:
             return
         provider_id, model_id = model.split("/", 1) if "/" in model else ("anthropic", model)
-        # Bedrock's in-region Nova ids become the region's inference profile.
+        # Bedrock's in-region Nova ids become the region's inference profile;
+        # self-hosted/default becomes the endpoint's served model name.
         model_id = opencode_model_id(provider_id, model_id)
         selection = {"providerID": provider_id, "id": model_id}
         if reasoning_effort and provider_id in VARIANT_REASONING_PROVIDERS:

@@ -361,6 +361,41 @@ describe("provider API key routes", () => {
     expect((await api(path, "PATCH", { fields: {} })).status).toBe(404);
   });
 
+  it("stores a self-hosted endpoint with no API key and reports it configured", async () => {
+    const post = await api("/model-providers/self-hosted/api-keys", "POST", {
+      fields: { baseUrl: "http://vllm.internal:8000/v1", model: "qwen3.6-35b-a3b" },
+    });
+    expect(post.status).toBe(201);
+    const body = await post.json<{
+      keyId: string;
+      provider: ModelProviderConnectionStatus;
+    }>();
+    expect(body.provider.apiKey).toMatchObject({
+      configured: true,
+      keys: [
+        {
+          id: body.keyId,
+          displayName: expect.any(String),
+          isDefault: true,
+          fields: {
+            baseUrl: { kind: "value", value: "http://vllm.internal:8000/v1" },
+            model: { kind: "value", value: "qwen3.6-35b-a3b" },
+            apiKey: { kind: "secret", set: false },
+          },
+        },
+      ],
+    });
+    expect((await readProviderApiKey(db(), env, "self-hosted", body.keyId))?.fields).toEqual({
+      baseUrl: "http://vllm.internal:8000/v1",
+      model: "qwen3.6-35b-a3b",
+    });
+
+    const missingModel = await api("/model-providers/self-hosted/api-keys", "POST", {
+      fields: { baseUrl: "http://vllm.internal:8000/v1" },
+    });
+    expect(missingModel.status).toBe(400);
+  });
+
   it("adds a second key with a generated or supplied name and lists both", async () => {
     const first = await create("deepseek", { DEEPSEEK_API_KEY: "key-one-value" });
     const second = await create("deepseek", { DEEPSEEK_API_KEY: "key-two-value" });

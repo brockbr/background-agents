@@ -324,3 +324,24 @@ describe("validateKey: Amazon Bedrock names", () => {
     expect(() => validateKey(key)).not.toThrow();
   });
 });
+
+describe("validateKey: self-hosted names", () => {
+  it.each([
+    "SELF_HOSTED_BASE_URL",
+    "SELF_HOSTED_MODEL",
+    "SELF_HOSTED_API_KEY",
+    "SELF_HOSTED_CONTEXT_LIMIT",
+    "SELF_HOSTED_OUTPUT_LIMIT",
+    "SELF_HOSTED_SUPPORTS_IMAGES",
+    "self_hosted_base_url",
+  ])("reserves %s for the provider store", (key) => {
+    expect(() => validateKey(key)).toThrow(/model provider credential/);
+  });
+
+  it.each(["BASE_URL", "OPENAI_BASE_URL", "SELF_HOSTED"])(
+    "leaves the unrelated %s to the repository",
+    (key) => {
+      expect(() => validateKey(key)).not.toThrow();
+    }
+  );
+});

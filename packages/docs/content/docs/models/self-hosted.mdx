@@ -1,0 +1,74 @@
+---
+title: Self-hosted models
+description: Connect one OpenAI-compatible endpoint you run yourself, such as vLLM, and use it as the Self-hosted model on the OpenCode harness.
+audience: admin
+owner: platform
+status: published
+lastReviewed: "2026-12-10"
+relatedCode:
+  - packages/shared/src/models.ts
+  - packages/shared/src/model-providers.ts
+  - packages/sandbox-runtime/src/sandbox_runtime/self_hosted_provider.py
+  - packages/control-plane/src/model-providers/credential-env.ts
+  - packages/control-plane/src/sandbox/runtime-manifest.ts
+---
+
+This page shows you how to connect a model server you run yourself, what the server must support, and how to fix the errors you are most likely to see. Usage is not billed by any provider: it runs on your own hardware.
+
+## What you get
+
+- The OpenCode harness only. The Claude Agent and Codex harnesses do not support it.
+- One opt-in model, `self-hosted/default` (**Self-hosted model**). It stands for whatever model your server serves. Enable the **Self-hosted** group under Settings › Models to pick it.
+- No reasoning-effort control. A model that reasons decides that through the server's own settings.
+- Not available for Slack or Linear classification.
+
+## What the server must support
+
+- **The OpenAI Chat Completions API** (`POST <base URL>/chat/completions`). vLLM, llama.cpp's `llama-server`, Ollama, LM Studio and similar servers provide it.
+- **Tool calling.** The agent does all its work through tools. With vLLM that means `--enable-auto-tool-choice` and the `--tool-call-parser` that matches the model; a model or server without tool calls cannot run sessions.
+- **Reachability from the sandboxes.** Requests come from the sandbox, not from the control plane. A server on a private network needs a sandbox provider that runs inside, or is routed to, that network. If the URL has to be public, put it behind TLS and an API key.
+
+## Connect the endpoint
+
+In Settings › Model Providers, open the **Self-hosted (OpenAI-compatible)** card, choose **Add API key**, and fill in:
+
+| Field                       | Required | What to enter                                                                                                                                                       |
+| --------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Base URL**                | Yes      | The API root including the version prefix, for example `http://vllm.internal:8000/v1`.                                                                              |
+| **Model name**              | Yes      | The name the server expects in requests (vLLM: `--served-model-name`).                                                                                              |
+| **API key**                 | No       | Sent as a bearer token. Leave it empty for a server without authentication.                                                                                         |
+| **Context window (tokens)** | No       | The server's real limit (vLLM: `--max-model-len`). Defaults to 131072. Set it no higher than the server allows; a lower value makes OpenCode compact history early. |
+| **Max output tokens**       | No       | Defaults to 32768. Output comes out of the same context window.                                                                                                     |
+| **Accepts images**          | No       | `true` only for a vision model whose server accepts image input. Defaults to `false`.                                                                               |
+
+Open-Inspect does not contact the server when you save: the URL is usually private, and the control plane does not probe arbitrary URLs. The first session is the test.
+
+The fields reach the sandbox as `SELF_HOSTED_BASE_URL`, `SELF_HOSTED_MODEL`, `SELF_HOSTED_API_KEY`, `SELF_HOSTED_CONTEXT_LIMIT`, `SELF_HOSTED_OUTPUT_LIMIT` and `SELF_HOSTED_SUPPORTS_IMAGES`. The runtime removes the API key from the environment before any repository command runs and passes it to OpenCode only. These names are reserved: secrets with them are rejected, and values saved earlier stop applying. If you configured the endpoint with secrets before this provider existed, run the secret migration in Settings › Migrations to move them into a provider key.
+
+Sessions need a sandbox runtime of generation 84 or later. Older prebuilt images are skipped for self-hosted sessions and rebuilt.
+
+## Images
+
+With **Accepts images** set to `false`, OpenCode treats the model as text-only and replaces attached images with a note before the request leaves the sandbox. With `true`, images are sent to the server.
+
+Servers cap the number of images per request (vLLM: `--limit-mm-per-prompt`). Every image in a session's history is sent again on every turn, including screenshots the agent takes and reads back, so a long session can pass the cap. Keep the cap comfortably above what a session uses.
+
+## Troubleshooting
+
+| Symptom                                                          | Likely cause and fix                                                                                                                                    |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The **Self-hosted model** is missing from the model picker       | The provider is not connected, or the **Self-hosted** group is not enabled under Settings › Models.                                                     |
+| Boot warning: the base URL or model name is not set              | The connection is incomplete. Edit it under Settings › Model Providers.                                                                                 |
+| The first prompt fails with an unknown or missing model          | **Model name** does not match the name the server serves. Check the server's `GET <base URL>/models`.                                                   |
+| Connection refused, timeouts, or DNS errors                      | The sandbox cannot reach the server. Check the URL from inside a sandbox terminal (`curl <base URL>/models`) and the network path, including firewalls. |
+| 401 or 403 from the server                                       | The API key is missing or wrong.                                                                                                                        |
+| The agent answers but never runs tools                           | Tool calling is not enabled on the server, or the parser does not match the model.                                                                      |
+| Errors about the context length                                  | **Context window** is higher than the server's limit. Lower it to match.                                                                                |
+| The agent says it cannot see an attached image                   | **Accepts images** is `false`, or the server has image input turned off.                                                                                |
+| Every request fails with "At most N image(s) may be provided..." | The session's history holds more images than the server's cap. Start a new session, or raise the server's per-request image cap.                        |
+
+## Next steps
+
+- [Choosing a model and reasoning effort](/models/choosing-a-model)
+- [Model providers and accounts](/models/provider-accounts)
+- [Agent harnesses: OpenCode, Claude Agent, and Codex](/models/agent-harnesses)

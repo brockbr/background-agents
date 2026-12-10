@@ -4,6 +4,7 @@ import {
   getModelProvider,
   getProviderForModelId,
   apiKeyConsoleUrl,
+  apiKeyFieldsSchema,
   formatSecretFingerprint,
   modelProviderConnectionStatusSchema,
   type ModelProviderDefinition,
@@ -54,6 +55,53 @@ describe("model providers", () => {
     expect(getModelProviderId("anthropic/claude-haiku-4-5")).toBe(
       "anthropic" satisfies ModelProviderId
     );
+  });
+});
+
+describe("self-hosted provider", () => {
+  const provider = getModelProvider("self-hosted")!;
+  const fields = provider.apiKey!.fields;
+
+  it("owns the self-hosted model and has no subscription", () => {
+    expect(getProviderForModelId("self-hosted/default")?.id).toBe("self-hosted");
+    expect(getModelProviderId("self-hosted/default")).toBe("self-hosted");
+    expect(provider.subscription).toBeUndefined();
+    expect(provider.apiKey?.credentialName).toBe("endpoint");
+  });
+
+  it("injects every field as a SELF_HOSTED_* variable", () => {
+    expect(Object.fromEntries(fields.map((field) => [field.name, field.envVar]))).toEqual({
+      baseUrl: "SELF_HOSTED_BASE_URL",
+      model: "SELF_HOSTED_MODEL",
+      apiKey: "SELF_HOSTED_API_KEY",
+      contextLimit: "SELF_HOSTED_CONTEXT_LIMIT",
+      outputLimit: "SELF_HOSTED_OUTPUT_LIMIT",
+      supportsImages: "SELF_HOSTED_SUPPORTS_IMAGES",
+    });
+  });
+
+  it("requires only the base URL and model name", () => {
+    const schema = apiKeyFieldsSchema(provider, "replace");
+    expect(
+      schema.safeParse({ baseUrl: "http://vllm.internal:8000/v1", model: "qwen3.6-35b-a3b" })
+        .success
+    ).toBe(true);
+    expect(schema.safeParse({ model: "qwen3.6-35b-a3b" }).success).toBe(false);
+    expect(schema.safeParse({ baseUrl: "http://vllm.internal:8000/v1" }).success).toBe(false);
+    expect(
+      schema.safeParse({
+        baseUrl: "http://vllm.internal:8000/v1",
+        model: "qwen3.6-35b-a3b",
+        apiKey: "sk-local",
+        contextLimit: "262144",
+        supportsImages: "true",
+      }).success
+    ).toBe(true);
+  });
+
+  it("treats the model as text-only unless images are turned on", () => {
+    const images = fields.find((field) => field.name === "supportsImages");
+    expect(images).toMatchObject({ type: "select", options: ["false", "true"], default: "false" });
   });
 });
 
