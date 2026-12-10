@@ -6,6 +6,11 @@ export DEBIAN_FRONTEND=noninteractive
 audio_library=libasound2
 if [[ "$ID" == ubuntu && "$VERSION_ID" == 24.04 ]]; then audio_library=libasound2t64; fi
 install -d -m 1777 /tmp
+# Ubuntu's needrestart apt hook restarts systemd-networkd and systemd-resolved after a
+# large install. On a fast host the next download lands in the DNS gap that leaves
+# ("Could not resolve host"); NEEDRESTART_SUSPEND does not stop it. The image is
+# rebooted anyway, so the hook has nothing to restart that matters.
+rm -f /etc/apt/apt.conf.d/99needrestart
 # Retry transient archive failures, and make `apt-get update` fail when an index
 # cannot be fetched instead of warning and failing later with "no installation
 # candidate". OI_UBUNTU_MIRROR (e.g. a cloud-local archive) replaces
