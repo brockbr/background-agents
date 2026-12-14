@@ -41,7 +41,7 @@ export function resolveExecutionBudgetMs(sandboxSettings: SandboxSettings, env: 
  * the default rather than become a NaN or instant deadline, and a value with
  * trailing garbage (`"1000ms"`) is rejected rather than partially honoured.
  */
-function parseConfiguredExecutionTimeoutMs(raw: string | undefined): number | undefined {
+export function parseConfiguredExecutionTimeoutMs(raw: string | undefined): number | undefined {
   if (raw === undefined || raw.trim() === "") return undefined;
   const value = Number(raw);
   return Number.isSafeInteger(value) && value > 0 ? value : undefined;

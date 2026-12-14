@@ -316,3 +316,44 @@ describe("Proxmox helpers", () => {
     expect(() => renderProxmoxBootstrapSerial("https://a.example/x", "t\nINJECT=1")).toThrow();
   });
 });
+
+describe("ProxmoxSandboxProvider default lifetime", () => {
+  const { timeoutSeconds: _unused, ...noTimeout } = createConfig;
+
+  it("uses the configured default when the session sets no timeout", async () => {
+    const { store, puts } = fakeStore();
+    const result = await createProvider(fakeApi(), store, {
+      defaultTimeoutSeconds: 28_800,
+    }).createSandbox(noTimeout);
+
+    expect(result.lifetime).toMatchObject({ expiresAtMs: NOW - 1000 + 28_800_000 });
+    expect(puts[0].record.env.SANDBOX_TIMEOUT_SECONDS).toBe("28800");
+  });
+
+  it("lets the session's own timeout win over the default", async () => {
+    const { store, puts } = fakeStore();
+    const result = await createProvider(fakeApi(), store, {
+      defaultTimeoutSeconds: 28_800,
+    }).createSandbox(createConfig);
+
+    expect(result.lifetime).toMatchObject({ expiresAtMs: NOW - 1000 + 3_600_000 });
+    expect(puts[0].record.env.SANDBOX_TIMEOUT_SECONDS).toBe("3600");
+  });
+
+  it("falls back to the built-in default without one", async () => {
+    const { store, puts } = fakeStore();
+    const result = await createProvider(fakeApi(), store).createSandbox(noTimeout);
+
+    expect(result.lifetime).toMatchObject({ expiresAtMs: NOW - 1000 + 7_200_000 });
+    expect(puts[0].record.env.SANDBOX_TIMEOUT_SECONDS).toBe("7200");
+  });
+
+  it("applies the default on resume too", async () => {
+    const api = fakeApi([], [vm(8000, { status: "stopped" })]);
+    const result = await createProvider(api, fakeStore().store, {
+      defaultTimeoutSeconds: 28_800,
+    }).resumeSandbox({ providerObjectId: "8000", sessionId: "session-1", sandboxId: "sb" });
+
+    expect(result.success && result.lifetime).toMatchObject({ expiresAtMs: NOW + 28_800_000 });
+  });
+});

@@ -56,6 +56,12 @@ export interface ProxmoxProviderConfig {
   cores?: number;
   memoryMib?: number;
   deploymentName: string;
+  /**
+   * VM lifetime when the session sets no sandboxTimeoutMs. The factory derives it from
+   * EXECUTION_TIMEOUT_MS so a VM is not shut down before the execution budget runs out;
+   * unset falls back to DEFAULT_SANDBOX_TIMEOUT_SECONDS.
+   */
+  defaultTimeoutSeconds?: number;
 }
 
 /**
@@ -161,7 +167,7 @@ export class ProxmoxSandboxProvider implements SandboxProvider {
         createdAt,
         lifetime: this.computeLifetime(
           config.generationCreatedAtMs ?? createdAt,
-          config.timeoutSeconds
+          this.effectiveTimeoutSeconds(config)
         ),
       };
     } catch (error) {
@@ -188,7 +194,7 @@ export class ProxmoxSandboxProvider implements SandboxProvider {
       return {
         success: true,
         providerObjectId: config.providerObjectId,
-        lifetime: this.computeLifetime(startedAtMs, config.timeoutSeconds),
+        lifetime: this.computeLifetime(startedAtMs, this.effectiveTimeoutSeconds(config)),
       };
     } catch (error) {
       throw classifyProxmoxError("Failed to resume Proxmox sandbox", error);
@@ -294,11 +300,14 @@ export class ProxmoxSandboxProvider implements SandboxProvider {
   }
 
   private buildEnvVars(config: CreateSandboxConfig): Record<string, string> {
-    const envVars = buildSandboxEnvVars(config, {
-      scmIdentity: scmCloneIdentity(this.config.scmProvider),
-      portPlan: resolveSandboxPortPlan({ codeServer: false, terminal: false, vnc: false }, {}),
-      emitDisabledTerminalEnv: true,
-    });
+    const envVars = buildSandboxEnvVars(
+      { ...config, timeoutSeconds: this.effectiveTimeoutSeconds(config) },
+      {
+        scmIdentity: scmCloneIdentity(this.config.scmProvider),
+        portPlan: resolveSandboxPortPlan({ codeServer: false, terminal: false, vnc: false }, {}),
+        emitDisabledTerminalEnv: true,
+      }
+    );
     Object.assign(envVars, {
       [DEFERRED_START_ENV_VAR]: "false",
       [IMAGE_BUILD_MODE_ENV_VAR]: "false",
@@ -306,6 +315,10 @@ export class ProxmoxSandboxProvider implements SandboxProvider {
       FROM_REPO_IMAGE: "false",
     });
     return envVars;
+  }
+
+  private effectiveTimeoutSeconds(config: { timeoutSeconds?: number }): number | undefined {
+    return config.timeoutSeconds ?? this.config.defaultTimeoutSeconds;
   }
 
   // Must stay before the launcher's backstop (lifetime plus grace, from boot; ec2-infra/launcher.sh).

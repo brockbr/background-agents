@@ -14,6 +14,7 @@ import { createBoatProvider, type BoatSandboxProvider } from "./providers/boat-p
 import { createDaytonaProvider, type DaytonaSandboxProvider } from "./providers/daytona-provider";
 import { createEc2Provider, type Ec2SandboxProvider } from "./providers/ec2-provider";
 import { createProxmoxProvider, type ProxmoxSandboxProvider } from "./providers/proxmox-provider";
+import { parseConfiguredExecutionTimeoutMs } from "./execution-budget";
 import { createProxmoxSandboxApi } from "./proxmox-api";
 import type { SandboxBootstrapStore } from "./bootstrap";
 import {
@@ -247,6 +248,12 @@ function parsePositiveIntegerEnv(
   return Number(raw);
 }
 
+/** EXECUTION_TIMEOUT_MS as whole seconds (rounded up), so the VM outlives the execution budget. */
+export function proxmoxDefaultTimeoutSeconds(env: Env): number | undefined {
+  const ms = parseConfiguredExecutionTimeoutMs(env.EXECUTION_TIMEOUT_MS);
+  return ms === undefined ? undefined : Math.ceil(ms / 1000);
+}
+
 function createProxmoxProviderFromEnv(
   env: Env,
   bootstrapStore: SandboxBootstrapStore | undefined
@@ -297,6 +304,7 @@ function createProxmoxProviderFromEnv(
       undefined
     ),
     deploymentName: env.DEPLOYMENT_NAME,
+    defaultTimeoutSeconds: proxmoxDefaultTimeoutSeconds(env),
   });
 }
 
