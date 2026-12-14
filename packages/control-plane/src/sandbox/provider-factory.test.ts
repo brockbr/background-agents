@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { createTestEnv } from "../router.test-support";
 import type { Env } from "../types";
-import { createSandboxProviderFromEnv } from "./provider-factory";
+import { createSandboxProviderFromEnv, proxmoxDefaultTimeoutSeconds } from "./provider-factory";
 import type { SandboxBootstrapStore } from "./bootstrap";
 import type { Ec2SandboxApi } from "./ec2-api";
 
@@ -213,5 +213,21 @@ describe("createSandboxProviderFromEnv", () => {
         supportsSnapshots: false,
       });
     });
+  });
+});
+
+describe("proxmoxDefaultTimeoutSeconds", () => {
+  it.each([
+    ["28800000", 28_800],
+    ["1500", 2],
+    ["", undefined],
+    ["8h", undefined],
+    ["0", undefined],
+  ])("EXECUTION_TIMEOUT_MS=%j gives %j", (raw, expected) => {
+    expect(proxmoxDefaultTimeoutSeconds(createEnv({ EXECUTION_TIMEOUT_MS: raw }))).toBe(expected);
+  });
+
+  it("is undefined when EXECUTION_TIMEOUT_MS is unset", () => {
+    expect(proxmoxDefaultTimeoutSeconds(createEnv({}))).toBeUndefined();
   });
 });
